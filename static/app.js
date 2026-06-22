@@ -5,7 +5,7 @@ let appState = {
     selectedUpdate: null,
     filterType: 'all',
     searchQuery: '',
-    tweetStyle: 'direct'
+    redditStyle: 'direct'
 };
 
 // DOM Elements
@@ -18,6 +18,8 @@ const typeFilters = document.getElementById('type-filters');
 const notesList = document.getElementById('notes-list');
 const feedLoading = document.getElementById('feed-loading');
 const feedEmpty = document.getElementById('feed-empty');
+const exportBtn = document.getElementById('export-btn');
+const themeToggleBtn = document.getElementById('theme-toggle-btn');
 
 // Composer DOM Elements
 const composerUnselected = document.getElementById('composer-unselected');
@@ -25,14 +27,18 @@ const composerSelected = document.getElementById('composer-selected');
 const selectedTypeBadge = document.getElementById('selected-type-badge');
 const selectedDateText = document.getElementById('selected-date-text');
 const styleSelector = document.getElementById('style-selector');
-const tweetTextarea = document.getElementById('tweet-textarea');
-const resetTweetBtn = document.getElementById('reset-tweet-btn');
+const subredditSelect = document.getElementById('subreddit-select');
+const customSubGroup = document.getElementById('custom-sub-group');
+const customSubInput = document.getElementById('custom-sub-input');
+const postTitle = document.getElementById('post-title');
+const postBody = document.getElementById('post-body');
+const resetPostBtn = document.getElementById('reset-post-btn');
 const charProgressCircle = document.getElementById('char-progress-circle');
 const charCountText = document.getElementById('char-count-text');
 const copyBtn = document.getElementById('copy-btn');
 const copyIcon = document.getElementById('copy-icon');
 const checkIcon = document.getElementById('check-icon');
-const tweetBtn = document.getElementById('tweet-btn');
+const shareBtn = document.getElementById('share-btn');
 
 // Count Badge Elements
 const countFeature = document.getElementById('count-feature');
@@ -52,6 +58,7 @@ if (charProgressCircle) {
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
+    initializeTheme();
     fetchReleaseNotes();
     setupEventListeners();
 });
@@ -59,6 +66,8 @@ document.addEventListener('DOMContentLoaded', () => {
 // Event Listeners
 function setupEventListeners() {
     refreshBtn.addEventListener('click', () => fetchReleaseNotes(true));
+    if (exportBtn) exportBtn.addEventListener('click', exportToCSV);
+    if (themeToggleBtn) themeToggleBtn.addEventListener('click', toggleTheme);
     
     // Search
     searchInput.addEventListener('input', (e) => {
@@ -95,24 +104,42 @@ function setupEventListeners() {
         styleSelector.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         
-        appState.tweetStyle = btn.getAttribute('data-style');
-        updateTweetDraft();
+        appState.redditStyle = btn.getAttribute('data-style');
+        updateRedditDraft();
     });
     
-    // Textarea interaction
-    tweetTextarea.addEventListener('input', () => {
-        updateCharacterCount();
+    // Subreddit Selector
+    subredditSelect.addEventListener('change', () => {
+        const isCustom = subredditSelect.value === 'custom';
+        customSubGroup.style.display = isCustom ? 'block' : 'none';
+        updateRedditDraft();
     });
     
-    resetTweetBtn.addEventListener('click', () => {
-        updateTweetDraft();
+    if (customSubInput) {
+        customSubInput.addEventListener('input', () => {
+            updateRedditDraft();
+        });
+    }
+    
+    // Title interaction
+    postTitle.addEventListener('input', () => {
+        updateTitleCharacterCount();
+    });
+    
+    // Body interaction
+    postBody.addEventListener('input', () => {
+        validateForm();
+    });
+    
+    resetPostBtn.addEventListener('click', () => {
+        updateRedditDraft();
     });
     
     // Copy Clipboard
-    copyBtn.addEventListener('click', copyTweetToClipboard);
+    copyBtn.addEventListener('click', copyBodyToClipboard);
     
-    // Tweet button
-    tweetBtn.addEventListener('click', tweetPost);
+    // Share button
+    shareBtn.addEventListener('click', redditPost);
 }
 
 // Fetch Release Notes
@@ -272,7 +299,18 @@ function renderFeed() {
                     <div class="card-type-group">
                         <span class="badge ${badgeClass}">${sec.type}</span>
                     </div>
-                    <span class="card-date">${day.date}</span>
+                    <div class="card-header-actions">
+                        <span class="card-date">${day.date}</span>
+                        <button class="btn-card-copy" title="Copy section text" aria-label="Copy section text">
+                            <svg class="copy-card-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            <svg class="check-card-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--type-feature)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
                 <div class="card-content">
                     ${sec.content_html}
@@ -282,18 +320,40 @@ function renderFeed() {
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <span>Select to draft tweet</span>
+                        <span>Select to draft Reddit post</span>
                     </span>
                 </div>
             `;
             
             // Selection click handler
             card.addEventListener('click', (e) => {
-                // Ignore clicks on anchors inside content
-                if (e.target.tagName === 'A') return;
+                // Ignore clicks on anchors and copy button inside content
+                if (e.target.tagName === 'A' || e.target.closest('.btn-card-copy')) return;
                 
                 selectUpdate(sec, day);
             });
+            
+            // Clipboard Copy handler for each card
+            const copyCardBtn = card.querySelector('.btn-card-copy');
+            if (copyCardBtn) {
+                copyCardBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    navigator.clipboard.writeText(sec.text).then(() => {
+                        const copyIcon = copyCardBtn.querySelector('.copy-card-icon');
+                        const checkIcon = copyCardBtn.querySelector('.check-card-icon');
+                        if (copyIcon && checkIcon) {
+                            copyIcon.style.display = 'none';
+                            checkIcon.style.display = 'block';
+                            setTimeout(() => {
+                                copyIcon.style.display = 'block';
+                                checkIcon.style.display = 'none';
+                            }, 2000);
+                        }
+                    }).catch(err => {
+                        console.error("Card copy failed:", err);
+                    });
+                });
+            }
             
             dayBlock.appendChild(card);
         });
@@ -302,7 +362,7 @@ function renderFeed() {
     });
 }
 
-// Select Update for tweeting
+// Select Update for Reddit post
 function selectUpdate(section, day) {
     // Check if toggling off
     if (appState.selectedUpdate && appState.selectedUpdate.id === section.id) {
@@ -341,101 +401,79 @@ function selectUpdate(section, day) {
     composerUnselected.style.display = 'none';
     composerSelected.style.display = 'flex';
     
-    updateTweetDraft();
+    updateRedditDraft();
 }
 
-// Build and update Tweet Text Area
-function updateTweetDraft() {
+// Build and update Reddit Title and Body
+function updateRedditDraft() {
     if (!appState.selectedUpdate) return;
     
     const { type, text, date, link } = appState.selectedUpdate;
-    let draft = "";
+    let title = "";
+    let body = "";
     
-    // Helper to trim text to fit character limitations
-    // Twitter counts links as 23 characters. So text characters should fit inside:
-    // 280 - (link length parsed by Twitter = 23) - (template details)
-    const urlPlaceholderOffset = 23;
-    
-    if (appState.tweetStyle === 'direct') {
-        // Template format: "Google Cloud BigQuery Update ({date}) - {type}: {text} {link}"
-        const metaLength = `BigQuery Update (${date}) - ${type}:  `.length + urlPlaceholderOffset;
-        const maxTextLen = 280 - metaLength;
-        const cleanText = text.length > maxTextLen ? text.substring(0, maxTextLen - 3) + "..." : text;
-        
-        draft = `BigQuery Update (${date}) - ${type}: ${cleanText} ${link}`;
-        
-    } else if (appState.tweetStyle === 'excited') {
-        // Template format: "🚀 New BigQuery update! [{type}]: {text} Details: {link} #GoogleCloud #BigQuery"
-        const hashTags = " #GoogleCloud #BigQuery";
-        const metaLength = `🚀 New BigQuery update! [${type}]:  Details: ${hashTags}`.length + urlPlaceholderOffset;
-        const maxTextLen = 280 - metaLength;
-        const cleanText = text.length > maxTextLen ? text.substring(0, maxTextLen - 3) + "..." : text;
-        
-        draft = `🚀 New BigQuery update! [${type}]: ${cleanText} Details: ${link}${hashTags}`;
-        
-    } else if (appState.tweetStyle === 'technical') {
-        // Template: "BigQuery Release [{date}] type={type} | {text} ref={link}"
-        const metaLength = `BigQuery Release [${date}] type=${type} |  ref=`.length + urlPlaceholderOffset;
-        const maxTextLen = 280 - metaLength;
-        const cleanText = text.length > maxTextLen ? text.substring(0, maxTextLen - 3) + "..." : text;
-        
-        draft = `BigQuery Release [${date}] type=${type} | ${cleanText} ref=${link}`;
+    if (appState.redditStyle === 'direct') {
+        title = `BigQuery Update (${date}) - ${type}`;
+        body = `### ${type}\n\n${text}\n\n[Official Release Notes](${link})`;
+    } else if (appState.redditStyle === 'detailed') {
+        title = `Google Cloud BigQuery Release Update (${date}): ${type}`;
+        body = `### ${type} Overview\n\n${text}\n\n***\n\n*Source: [BigQuery Release Notes](${link})*`;
+    } else if (appState.redditStyle === 'discussion') {
+        title = `Thoughts on the new BigQuery update: ${type} (${date})?`;
+        body = `Google just released this update for BigQuery:\n\n> ${text}\n\nWhat are your thoughts on this? Is anyone currently using this or planning to adopt it?\n\n[Link to official notes](${link})`;
     }
     
-    tweetTextarea.value = draft;
-    updateCharacterCount();
+    postTitle.value = title;
+    postBody.value = body;
+    updateTitleCharacterCount();
 }
 
-// Calculate Twitter-Specific Character Length & Progress
-function updateCharacterCount() {
-    const text = tweetTextarea.value;
-    
-    // Twitter's URL parsing: URLs are wrapped to 23 characters.
-    // Let's implement an accurate count.
-    const urlRegex = /https?:\/\/[^\s]+/g;
-    let actualLength = text.length;
-    let urls = text.match(urlRegex) || [];
-    
-    urls.forEach(url => {
-        actualLength = actualLength - url.length + 23;
-    });
-    
-    const maxChars = 280;
-    const remaining = maxChars - actualLength;
+// Calculate Reddit Title Character Length & Progress
+function updateTitleCharacterCount() {
+    const text = postTitle.value;
+    const maxChars = 300;
+    const remaining = maxChars - text.length;
     
     // Update count text
     charCountText.textContent = remaining;
     
     // Progress coloring
     charCountText.className = '';
-    if (remaining <= 20 && remaining >= 0) {
+    if (remaining <= 25 && remaining >= 0) {
         charCountText.classList.add('warning');
     } else if (remaining < 0) {
         charCountText.classList.add('error');
     }
     
     // Update progress ring
-    const percentage = Math.min(100, Math.max(0, (actualLength / maxChars) * 100));
+    const percentage = Math.min(100, Math.max(0, (text.length / maxChars) * 100));
     const dashoffset = circleCircumference - (percentage / 100) * circleCircumference;
     
     charProgressCircle.style.strokeDashoffset = dashoffset;
     
     // Color indicator ring
     if (remaining < 0) {
-        charProgressCircle.style.stroke = 'var(--type-deprecation)'; // Red/Pink
-    } else if (remaining <= 20) {
-        charProgressCircle.style.stroke = 'var(--type-issue)'; // Amber
+        charProgressCircle.style.stroke = 'var(--type-deprecation)';
+    } else if (remaining <= 25) {
+        charProgressCircle.style.stroke = 'var(--type-issue)';
     } else {
-        charProgressCircle.style.stroke = 'var(--color-primary)'; // Blue
+        charProgressCircle.style.stroke = '#ff4500'; // Reddit Orange
     }
     
-    // Disable tweet button if empty or if too long
-    tweetBtn.disabled = actualLength === 0 || remaining < 0;
+    validateForm();
 }
 
-// Copy Tweet Text
-function copyTweetToClipboard() {
-    const text = tweetTextarea.value;
+function validateForm() {
+    const titleLen = postTitle.value.trim().length;
+    const bodyLen = postBody.value.trim().length;
+    
+    // Disable share button if title is empty, exceeds 300 chars, or body is empty
+    shareBtn.disabled = titleLen === 0 || titleLen > 300 || bodyLen === 0;
+}
+
+// Copy Post Body Text
+function copyBodyToClipboard() {
+    const text = postBody.value;
     navigator.clipboard.writeText(text).then(() => {
         // Toggle icons for success feedback
         copyIcon.style.display = 'none';
@@ -450,12 +488,87 @@ function copyTweetToClipboard() {
     });
 }
 
-// Tweet/Post Web Intent Action
-function tweetPost() {
-    const text = tweetTextarea.value;
-    const encodedText = encodeURIComponent(text);
-    const xUrl = `https://x.com/intent/tweet?text=${encodedText}`;
+// Reddit Submit Action
+function redditPost() {
+    const title = postTitle.value;
+    const body = postBody.value;
     
-    // Open Twitter Web Intent in a new tab
-    window.open(xUrl, '_blank', 'noopener,noreferrer');
+    // Get Subreddit name
+    let subreddit = subredditSelect.value;
+    if (subreddit === 'custom') {
+        subreddit = customSubInput.value.trim().replace(/^r\//, '');
+    }
+    
+    // If subreddit is empty, default to general submit
+    const subPath = subreddit ? `r/${subreddit}/` : '';
+    const redditUrl = `https://www.reddit.com/${subPath}submit?title=${encodeURIComponent(title)}&text=${encodeURIComponent(body)}`;
+    
+    // Open Reddit Submit page in a new tab
+    window.open(redditUrl, '_blank', 'noopener,noreferrer');
+}
+
+// Export Filtered Release Notes to CSV
+function exportToCSV() {
+    const filteredNotes = getFilteredNotes();
+    if (filteredNotes.length === 0) {
+        alert("No release notes found to export.");
+        return;
+    }
+    
+    let csvContent = "Date,Type,Update Text,Link\n";
+    
+    filteredNotes.forEach(day => {
+        const date = day.date;
+        const link = day.link;
+        day.sections.forEach(sec => {
+            const type = sec.type;
+            const cleanText = sec.text.replace(/"/g, '""');
+            csvContent += `"${date}","${type}","${cleanText}","${link}"\n`;
+        });
+    });
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const linkElement = document.createElement("a");
+    linkElement.setAttribute("href", url);
+    linkElement.setAttribute("download", `bigquery_release_notes_${new Date().toISOString().split('T')[0]}.csv`);
+    linkElement.style.visibility = 'hidden';
+    document.body.appendChild(linkElement);
+    linkElement.click();
+    document.body.removeChild(linkElement);
+}
+
+// Initialize Theme from LocalStorage
+function initializeTheme() {
+    const activeTheme = localStorage.getItem('theme') || 'dark';
+    if (activeTheme === 'light') {
+        document.body.classList.add('light-theme');
+        updateThemeToggleButton(true);
+    } else {
+        document.body.classList.remove('light-theme');
+        updateThemeToggleButton(false);
+    }
+}
+
+// Toggle Light / Dark Theme Mode
+function toggleTheme() {
+    const isLightTheme = document.body.classList.toggle('light-theme');
+    localStorage.setItem('theme', isLightTheme ? 'light' : 'dark');
+    updateThemeToggleButton(isLightTheme);
+}
+
+// Toggle theme toggle switch icon visibility
+function updateThemeToggleButton(isLight) {
+    if (!themeToggleBtn) return;
+    const sunIcon = themeToggleBtn.querySelector('.sun-icon');
+    const moonIcon = themeToggleBtn.querySelector('.moon-icon');
+    if (sunIcon && moonIcon) {
+        if (isLight) {
+            sunIcon.style.display = 'none';
+            moonIcon.style.display = 'block';
+        } else {
+            sunIcon.style.display = 'block';
+            moonIcon.style.display = 'none';
+        }
+    }
 }

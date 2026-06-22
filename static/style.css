@@ -39,6 +39,60 @@
     --font-body: 'Plus Jakarta Sans', sans-serif;
     --transition-fast: 0.15s ease;
     --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    
+    /* Variable theme backdrops & buttons */
+    --bg-toolbar: rgba(9, 13, 22, 0.6);
+    --bg-status: rgba(255, 255, 255, 0.03);
+    --bg-badge-count: rgba(255, 255, 255, 0.12);
+    --bg-code: rgba(255, 255, 255, 0.06);
+    --border-code-inner: rgba(255, 255, 255, 0.08);
+    --bg-shimmer: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+    --bg-btn-secondary-hover: rgba(255, 255, 255, 0.02);
+}
+
+body.light-theme {
+    --bg-app: #f8fafc;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f1f5f9;
+    --bg-card-selected: #e2e8f0;
+    --border-color: rgba(0, 0, 0, 0.08);
+    --border-selected: #2563eb;
+    
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
+    
+    /* Type-specific colors */
+    --type-feature: #059669;
+    --type-feature-bg: rgba(5, 150, 105, 0.12);
+    
+    --type-announcement: #2563eb;
+    --type-announcement-bg: rgba(37, 99, 235, 0.12);
+    
+    --type-issue: #d97706;
+    --type-issue-bg: rgba(217, 119, 6, 0.12);
+    
+    --type-deprecation: #db2777;
+    --type-deprecation-bg: rgba(219, 39, 119, 0.12);
+    
+    --type-general: #7c3aed;
+    --type-general-bg: rgba(124, 58, 237, 0.12);
+
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+    --shadow-glow: 0 0 15px rgba(37, 99, 235, 0.15);
+    
+    --bg-toolbar: rgba(248, 250, 252, 0.8);
+    --bg-status: rgba(0, 0, 0, 0.03);
+    --bg-badge-count: rgba(0, 0, 0, 0.08);
+    --bg-code: rgba(0, 0, 0, 0.04);
+    --border-code-inner: rgba(0, 0, 0, 0.06);
+    --bg-shimmer: linear-gradient(90deg, #e2e8f0 25%, #cbd5e1 50%, #e2e8f0 75%);
+    --bg-btn-secondary-hover: rgba(0, 0, 0, 0.03);
 }
 
 /* Reset & Base Styles */
@@ -140,7 +194,7 @@ body {
     gap: 0.5rem;
     font-size: 0.85rem;
     color: var(--text-secondary);
-    background-color: rgba(255, 255, 255, 0.03);
+    background-color: var(--bg-status);
     padding: 0.4rem 0.8rem;
     border-radius: 9999px;
     border: 1px solid var(--border-color);
@@ -196,7 +250,7 @@ body {
 /* Filter Toolbar */
 .filter-toolbar {
     padding: 1.25rem 2rem;
-    background-color: rgba(9, 13, 22, 0.6);
+    background-color: var(--bg-toolbar);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border-color);
     display: flex;
@@ -290,7 +344,7 @@ body {
 }
 
 .count-badge {
-    background-color: rgba(255, 255, 255, 0.12);
+    background-color: var(--bg-badge-count);
     border-radius: 9999px;
     padding: 1px 6px;
     font-size: 0.75rem;
@@ -324,7 +378,7 @@ body {
 .skeleton-header {
     height: 24px;
     width: 140px;
-    background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+    background: var(--bg-shimmer);
     background-size: 200% 100%;
     animation: loading-shimmer 1.5s infinite;
     border-radius: 4px;
@@ -334,7 +388,7 @@ body {
 .skeleton-body {
     height: 80px;
     width: 100%;
-    background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+    background: var(--bg-shimmer);
     background-size: 200% 100%;
     animation: loading-shimmer 1.5s infinite;
     border-radius: 4px;
@@ -496,8 +550,8 @@ body {
 }
 
 .card-content code {
-    background-color: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: var(--bg-code);
+    border: 1px solid var(--border-code-inner);
     padding: 0.1rem 0.3rem;
     border-radius: 4px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -589,7 +643,7 @@ body {
     align-items: center;
     justify-content: center;
     text-align: center;
-    border: 2px dashed rgba(255, 255, 255, 0.05);
+    border: 2px dashed var(--border-color);
     border-radius: 16px;
     padding: 2.5rem;
     color: var(--text-secondary);
@@ -667,7 +721,7 @@ body {
 }
 
 .style-btn.active {
-    background-color: rgba(255, 255, 255, 0.06);
+    background-color: var(--bg-badge-count);
     color: var(--text-primary);
     box-shadow: var(--shadow-sm);
 }
@@ -810,7 +864,7 @@ body {
 
 .btn-secondary:hover {
     border-color: var(--text-secondary);
-    background-color: rgba(255, 255, 255, 0.02);
+    background-color: var(--bg-btn-secondary-hover);
 }
 
 .btn-icon-only {
@@ -855,3 +909,89 @@ body {
         min-width: 100%;
     }
 }
+
+/* Card copy & theme toggle button styles */
+.card-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.btn-card-copy {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition-fast);
+}
+
+.btn-card-copy:hover {
+    color: var(--text-primary);
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+body.light-theme .btn-card-copy:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.theme-icon {
+    display: block;
+}
+
+/* Reddit Specific Styling overrides & Form Elements */
+.form-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 0.25rem;
+}
+
+.flex-1 {
+    flex: 1;
+}
+
+.form-control-select,
+.form-control-input {
+    width: 100%;
+    background-color: var(--bg-app);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    transition: var(--transition-fast);
+}
+
+.form-control-select:focus,
+.form-control-input:focus {
+    outline: none;
+    border-color: #ff4500;
+    box-shadow: 0 0 0 2px rgba(255, 69, 0, 0.15);
+}
+
+.form-control-select option {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+}
+
+/* Reddit Accent overrides */
+.btn-primary {
+    background-color: #ff4500 !important;
+    border-color: #ff4500 !important;
+}
+
+.btn-primary:hover {
+    background-color: #e03d00 !important;
+    border-color: #e03d00 !important;
+    box-shadow: 0 4px 12px rgba(255, 69, 0, 0.4) !important;
+}
+
+.progress-ring__circle {
+    stroke: #ff4500 !important;
+}
+
